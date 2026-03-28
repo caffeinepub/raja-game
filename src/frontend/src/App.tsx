@@ -739,6 +739,7 @@ function Game() {
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [betAmount, setBetAmount] = useState<bigint>(10n);
   const [betPlaced, setBetPlaced] = useState(false);
+  const [activeTab, setActiveTab] = useState("1Min");
   const [isLoading, setIsLoading] = useState(false);
   const [history, setHistory] = useState<RoundResult[]>([]);
   const [lastResult, setLastResult] = useState<{
@@ -1031,7 +1032,38 @@ function Game() {
         🎰 Predict the winning color or number — Win BIG! 🎰
       </div>
 
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-4 space-y-4">
+      {/* WinGo Tabs */}
+      <div className="max-w-2xl mx-auto w-full px-4 pt-3">
+        <div className="flex gap-2">
+          {(["30s", "1Min", "3Min", "5Min"] as const).map((tab) => (
+            <button
+              type="button"
+              key={tab}
+              data-ocid={`game.${tab.toLowerCase()}.tab`}
+              onClick={() => setActiveTab(tab)}
+              className="flex-1 py-2 rounded-xl text-sm font-bold transition-all"
+              style={{
+                background:
+                  activeTab === tab
+                    ? "oklch(0.73 0.14 75)"
+                    : "oklch(0.22 0.06 18)",
+                color:
+                  activeTab === tab
+                    ? "oklch(0.14 0.05 18)"
+                    : "oklch(0.70 0.05 220)",
+                border:
+                  activeTab === tab
+                    ? "2px solid oklch(0.73 0.14 75)"
+                    : "2px solid oklch(0.32 0.06 18 / 0.5)",
+              }}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-3 space-y-4">
         {/* Main game card */}
         <div
           className="rounded-2xl card-glow overflow-hidden"
@@ -1042,8 +1074,7 @@ function Game() {
             data-ocid="timer.panel"
             className="relative px-6 py-5"
             style={{
-              background:
-                "linear-gradient(135deg, oklch(0.32 0.13 22), oklch(0.22 0.09 18))",
+              background: "oklch(0.73 0.14 75)",
             }}
           >
             <div className="flex items-center justify-between mb-3">
@@ -1056,8 +1087,8 @@ function Game() {
               <div
                 className="px-3 py-1 rounded-full text-xs font-bold"
                 style={{
-                  background: "oklch(0.18 0.06 18 / 0.6)",
-                  color: "oklch(0.73 0.14 75)",
+                  background: "oklch(0.14 0.05 18 / 0.3)",
+                  color: "oklch(0.14 0.05 18)",
                 }}
               >
                 #{roundId.toString()}
@@ -1073,13 +1104,15 @@ function Game() {
                     key={i}
                     className="flex items-center justify-center rounded-xl"
                     style={{
-                      background: "oklch(0.12 0.01 220)",
+                      background: "oklch(0.14 0.05 18 / 0.2)",
                       width: 72,
                       height: 88,
                       fontSize: 64,
                       fontWeight: 900,
                       fontVariantNumeric: "tabular-nums",
-                      color: timerUrgent ? "oklch(0.54 0.20 22)" : "white",
+                      color: timerUrgent
+                        ? "oklch(0.54 0.20 22)"
+                        : "oklch(0.12 0.04 18)",
                       boxShadow: "inset 0 2px 8px oklch(0 0 0 / 0.6)",
                     }}
                     animate={timerUrgent ? { scale: [1, 1.05, 1] } : {}}
@@ -1101,14 +1134,14 @@ function Game() {
             {/* Progress bar */}
             <div
               className="mt-3 h-1.5 rounded-full overflow-hidden"
-              style={{ background: "oklch(0.18 0.06 18 / 0.6)" }}
+              style={{ background: "oklch(0.14 0.05 18 / 0.2)" }}
             >
               <motion.div
                 className="h-full rounded-full"
                 style={{
                   background: timerUrgent
                     ? "oklch(0.54 0.20 22)"
-                    : "oklch(0.73 0.14 75)",
+                    : "oklch(0.14 0.05 18 / 0.5)",
                 }}
                 animate={{ width: `${timerPercent}%` }}
                 transition={{ duration: 0.9, ease: "linear" }}
@@ -1116,7 +1149,7 @@ function Game() {
             </div>
             <div
               className="text-center mt-1 text-xs"
-              style={{ color: "oklch(0.73 0.14 75 / 0.6)" }}
+              style={{ color: "oklch(0.14 0.05 18 / 0.7)" }}
             >
               {betPlaced
                 ? "⏳ Bet locked — waiting for result..."
@@ -1262,17 +1295,16 @@ function Game() {
                     disabled={betPlaced}
                     whileHover={{ scale: betPlaced ? 1 : 1.08 }}
                     whileTap={{ scale: betPlaced ? 1 : 0.93 }}
-                    className="aspect-square rounded-xl font-black text-xl text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="aspect-square rounded-full font-black text-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
-                      background: isSelected
-                        ? tileColor
-                        : "oklch(0.18 0.01 220)",
+                      background: isSelected ? tileColor : "white",
+                      color: isSelected ? "white" : "black",
                       border: isSelected
                         ? `2px solid ${tileColor}`
-                        : "2px solid oklch(0.32 0.02 220)",
+                        : "2px solid #ddd",
                       boxShadow: isSelected
                         ? `0 0 15px ${tileColor}80`
-                        : undefined,
+                        : "0 2px 6px rgba(0,0,0,0.25)",
                     }}
                   >
                     {n}
