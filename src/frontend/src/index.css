@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Figtree";
+  src: url("/assets/fonts/Figtree.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 300 900;
+}
+
+@layer base {
+  :root {
+    --radius: 0.75rem;
+    /* Casino dark theme (always dark) */
+    --background: 0.18 0.06 18;
+    --foreground: 0.95 0.01 60;
+    --card: 0.24 0.01 220;
+    --card-foreground: 0.95 0.01 60;
+    --popover: 0.2 0.01 220;
+    --popover-foreground: 0.95 0.01 60;
+    --primary: 0.73 0.14 75;
+    --primary-foreground: 0.14 0.05 18;
+    --secondary: 0.28 0.01 220;
+    --secondary-foreground: 0.9 0.01 60;
+    --muted: 0.22 0.01 220;
+    --muted-foreground: 0.6 0.01 220;
+    --accent: 0.73 0.14 75;
+    --accent-foreground: 0.14 0.05 18;
+    --destructive: 0.54 0.2 22;
+    --destructive-foreground: 0.98 0 0;
+    --border: 0.32 0.02 220;
+    --input: 0.28 0.02 220;
+    --ring: 0.73 0.14 75;
+    /* Game-specific colors */
+    --game-green: 0.64 0.18 155;
+    --game-violet: 0.52 0.22 290;
+    --game-red: 0.54 0.2 22;
+    --game-gold: 0.73 0.14 75;
+    --game-timer-bg: 0.28 0.1 22;
+    --game-tile-bg: 0.18 0.01 220;
+    --game-tile-selected: 0.54 0.2 22;
+    --chart-1: 0.64 0.18 155;
+    --chart-2: 0.52 0.22 290;
+    --chart-3: 0.54 0.2 22;
+    --chart-4: 0.73 0.14 75;
+    --chart-5: 0.6 0.01 220;
+    --sidebar: 0.2 0.08 18;
+    --sidebar-foreground: 0.95 0.01 60;
+    --sidebar-primary: 0.73 0.14 75;
+    --sidebar-primary-foreground: 0.14 0.05 18;
+    --sidebar-accent: 0.28 0.01 220;
+    --sidebar-accent-foreground: 0.95 0.01 60;
+    --sidebar-border: 0.32 0.02 220;
+    --sidebar-ring: 0.73 0.14 75;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-figtree;
+    background: radial-gradient(
+      ellipse at top,
+      oklch(0.22 0.08 18),
+      oklch(0.14 0.06 18) 70%
+    );
+    min-height: 100vh;
+  }
+}
+
+@layer utilities {
+  .timer-glow {
+    text-shadow: 0 0 20px oklch(0.54 0.2 22 / 0.6), 0 0 40px
+      oklch(0.54 0.2 22 / 0.3);
+  }
+  .gold-glow {
+    text-shadow: 0 0 15px oklch(0.73 0.14 75 / 0.5);
+  }
+  .card-glow {
+    box-shadow: 0 8px 32px oklch(0 0 0 / 0.5), 0 0 0 1px
+      oklch(0.73 0.14 75 / 0.1);
+  }
+  .btn-green-glow:hover {
+    box-shadow: 0 0 20px oklch(0.64 0.18 155 / 0.4);
+  }
+  .btn-violet-glow:hover {
+    box-shadow: 0 0 20px oklch(0.52 0.22 290 / 0.4);
+  }
+  .btn-red-glow:hover {
+    box-shadow: 0 0 20px oklch(0.54 0.2 22 / 0.4);
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: oklch(0.4 0.02 220);
+    border-radius: 2px;
+  }
+}
