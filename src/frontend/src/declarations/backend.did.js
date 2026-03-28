@@ -8,6 +8,12 @@
 
 import { IDL } from '@icp-sdk/core/candid';
 
+export const UserRole = IDL.Variant({
+  'admin' : IDL.Null,
+  'user' : IDL.Null,
+  'guest' : IDL.Null,
+});
+export const UserProfile = IDL.Record({ 'name' : IDL.Text });
 export const Time = IDL.Int;
 export const RoundResult = IDL.Record({
   'color' : IDL.Text,
@@ -19,25 +25,48 @@ export const Winner = IDL.Record({
   'player' : IDL.Principal,
   'amountWon' : IDL.Nat,
 });
-export const ResolveRoundResult = IDL.Record({
-  'color' : IDL.Text,
-  'number' : IDL.Nat,
-  'timestamp' : Time,
-  'winners' : IDL.Vec(Winner),
-});
 
 export const idlService = IDL.Service({
+  '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+  'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
   'cancelBet' : IDL.Func([IDL.Nat], [], []),
-  'deposit' : IDL.Func([], [IDL.Nat], []),
+  'deposit' : IDL.Func([], [], []),
+  'withdraw' : IDL.Func([IDL.Nat], [], []),
   'getBalance' : IDL.Func([], [IDL.Nat], ['query']),
+  'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
+  'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
   'getRoundHistory' : IDL.Func([], [IDL.Vec(RoundResult)], ['query']),
+  'getUserProfile' : IDL.Func(
+      [IDL.Principal],
+      [IDL.Opt(UserProfile)],
+      ['query'],
+    ),
+  'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
   'placeBet' : IDL.Func([BetType, IDL.Nat, IDL.Nat], [], []),
-  'resolveRound' : IDL.Func([IDL.Nat], [ResolveRoundResult], []),
+  'resolveRound' : IDL.Func(
+      [IDL.Nat, IDL.Nat],
+      [
+        IDL.Record({
+          'id' : IDL.Nat,
+          'color' : IDL.Text,
+          'number' : IDL.Nat,
+          'winners' : IDL.Vec(Winner),
+        }),
+      ],
+      [],
+    ),
+  'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
 });
 
 export const idlInitArgs = [];
 
 export const idlFactory = ({ IDL }) => {
+  const UserRole = IDL.Variant({
+    'admin' : IDL.Null,
+    'user' : IDL.Null,
+    'guest' : IDL.Null,
+  });
+  const UserProfile = IDL.Record({ 'name' : IDL.Text });
   const Time = IDL.Int;
   const RoundResult = IDL.Record({
     'color' : IDL.Text,
@@ -49,20 +78,37 @@ export const idlFactory = ({ IDL }) => {
     'player' : IDL.Principal,
     'amountWon' : IDL.Nat,
   });
-  const ResolveRoundResult = IDL.Record({
-    'color' : IDL.Text,
-    'number' : IDL.Nat,
-    'timestamp' : Time,
-    'winners' : IDL.Vec(Winner),
-  });
   
   return IDL.Service({
+    '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+    'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
     'cancelBet' : IDL.Func([IDL.Nat], [], []),
-    'deposit' : IDL.Func([], [IDL.Nat], []),
+    'deposit' : IDL.Func([], [], []),
+    'withdraw' : IDL.Func([IDL.Nat], [], []),
     'getBalance' : IDL.Func([], [IDL.Nat], ['query']),
+    'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
+    'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
     'getRoundHistory' : IDL.Func([], [IDL.Vec(RoundResult)], ['query']),
+    'getUserProfile' : IDL.Func(
+        [IDL.Principal],
+        [IDL.Opt(UserProfile)],
+        ['query'],
+      ),
+    'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'placeBet' : IDL.Func([BetType, IDL.Nat, IDL.Nat], [], []),
-    'resolveRound' : IDL.Func([IDL.Nat], [ResolveRoundResult], []),
+    'resolveRound' : IDL.Func(
+        [IDL.Nat, IDL.Nat],
+        [
+          IDL.Record({
+            'id' : IDL.Nat,
+            'color' : IDL.Text,
+            'number' : IDL.Nat,
+            'winners' : IDL.Vec(Winner),
+          }),
+        ],
+        [],
+      ),
+    'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
   });
 };
 

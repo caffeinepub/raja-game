@@ -12,26 +12,40 @@ import type { Principal } from '@icp-sdk/core/principal';
 
 export type BetType = { 'color' : string } |
   { 'number' : bigint };
-export interface ResolveRoundResult {
-  'color' : string,
-  'number' : bigint,
-  'timestamp' : Time,
-  'winners' : Array<Winner>,
-}
 export interface RoundResult {
   'color' : string,
   'number' : bigint,
   'timestamp' : Time,
 }
 export type Time = bigint;
+export interface UserProfile { 'name' : string }
+export type UserRole = { 'admin' : null } |
+  { 'user' : null } |
+  { 'guest' : null };
 export interface Winner { 'player' : Principal, 'amountWon' : bigint }
 export interface _SERVICE {
+  '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
+  'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'cancelBet' : ActorMethod<[bigint], undefined>,
-  'deposit' : ActorMethod<[], bigint>,
+  'deposit' : ActorMethod<[], undefined>,
+  'withdraw' : ActorMethod<[bigint], undefined>,
   'getBalance' : ActorMethod<[], bigint>,
+  'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
+  'getCallerUserRole' : ActorMethod<[], UserRole>,
   'getRoundHistory' : ActorMethod<[], Array<RoundResult>>,
+  'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
+  'isCallerAdmin' : ActorMethod<[], boolean>,
   'placeBet' : ActorMethod<[BetType, bigint, bigint], undefined>,
-  'resolveRound' : ActorMethod<[bigint], ResolveRoundResult>,
+  'resolveRound' : ActorMethod<
+    [bigint, bigint],
+    {
+      'id' : bigint,
+      'color' : string,
+      'number' : bigint,
+      'winners' : Array<Winner>,
+    }
+  >,
+  'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

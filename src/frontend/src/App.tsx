@@ -1,9 +1,20 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { BetType, RoundResult } from "./backend.d";
 import { useActor } from "./hooks/useActor";
+import {
+  InternetIdentityProvider,
+  useInternetIdentity,
+} from "./hooks/useInternetIdentity";
 
 // Color map: numbers → color
 function numberToColor(n: number): "Green" | "Violet" | "Red" {
@@ -20,9 +31,707 @@ function colorHex(color: string) {
 
 const BET_AMOUNTS = [10n, 50n, 100n, 500n];
 const ROUND_DURATION = 30;
+const QUICK_WITHDRAW = [100, 200, 500];
 
-export default function App() {
+const CARD_STYLE = {
+  background: "oklch(0.20 0.03 22 / 0.85)",
+  border: "1px solid oklch(0.73 0.14 75 / 0.20)",
+  boxShadow:
+    "0 8px 40px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(0.73 0.14 75 / 0.10)",
+  backdropFilter: "blur(12px)",
+};
+
+const INPUT_STYLE = {
+  background: "oklch(0.14 0.02 220)",
+  border: "1.5px solid oklch(0.35 0.04 220)",
+  color: "white",
+};
+
+const BG_GRADIENT =
+  "linear-gradient(160deg, oklch(0.12 0.04 18), oklch(0.16 0.06 22), oklch(0.10 0.03 250))";
+
+function LogoBlock() {
+  return (
+    <div className="text-center mb-10">
+      <motion.div
+        initial={{ scale: 0.7, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 0.1, duration: 0.5, type: "spring", bounce: 0.4 }}
+        className="text-6xl mb-4 block"
+      >
+        👑
+      </motion.div>
+      <h1
+        className="text-4xl font-black tracking-widest"
+        style={{
+          color: "oklch(0.73 0.14 75)",
+          textShadow:
+            "0 0 30px oklch(0.73 0.14 75 / 0.5), 0 0 60px oklch(0.73 0.14 75 / 0.2)",
+        }}
+      >
+        RAJA GAME
+      </h1>
+      <p
+        className="mt-2 text-sm tracking-wide"
+        style={{ color: "oklch(0.60 0.05 220)" }}
+      >
+        Predict. Bet. Win Big.
+      </p>
+    </div>
+  );
+}
+
+function GlowBlob() {
+  return (
+    <div
+      className="absolute inset-0 pointer-events-none overflow-hidden"
+      aria-hidden="true"
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: "20%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: 340,
+          height: 340,
+          borderRadius: "50%",
+          background:
+            "radial-gradient(circle, oklch(0.54 0.20 22 / 0.18), transparent 70%)",
+          filter: "blur(40px)",
+        }}
+      />
+    </div>
+  );
+}
+
+function StyledInput({
+  id,
+  type,
+  placeholder,
+  value,
+  onChange,
+  "data-ocid": dataOcid,
+}: {
+  id: string;
+  type: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  "data-ocid"?: string;
+}) {
+  return (
+    <input
+      id={id}
+      type={type}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      data-ocid={dataOcid}
+      className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
+      style={INPUT_STYLE}
+      onFocus={(e) => {
+        e.currentTarget.style.borderColor = "oklch(0.73 0.14 75 / 0.6)";
+      }}
+      onBlur={(e) => {
+        e.currentTarget.style.borderColor = "oklch(0.35 0.04 220)";
+      }}
+    />
+  );
+}
+
+function LoginScreen({ onRegister }: { onRegister: () => void }) {
+  const { login, isLoggingIn, isInitializing } = useInternetIdentity();
+  const [phone, setPhone] = useState("");
+
+  if (isInitializing) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: BG_GRADIENT }}
+      >
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{
+            duration: 1.2,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: "linear",
+          }}
+          className="w-10 h-10 rounded-full border-4 border-transparent"
+          style={{
+            borderTopColor: "oklch(0.73 0.14 75)",
+            borderRightColor: "oklch(0.73 0.14 75 / 0.4)",
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4"
+      style={{ background: BG_GRADIENT }}
+    >
+      <GlowBlob />
+
+      <motion.div
+        initial={{ opacity: 0, y: 32 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-sm"
+      >
+        <LogoBlock />
+
+        <div className="rounded-2xl p-6 space-y-4" style={CARD_STYLE}>
+          <div>
+            <label
+              htmlFor="phone"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Phone Number
+            </label>
+            <StyledInput
+              id="phone"
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={setPhone}
+              data-ocid="login.input"
+            />
+          </div>
+
+          <motion.button
+            type="button"
+            data-ocid="login.submit_button"
+            onClick={login}
+            disabled={isLoggingIn}
+            whileHover={{ scale: isLoggingIn ? 1 : 1.02 }}
+            whileTap={{ scale: isLoggingIn ? 1 : 0.97 }}
+            className="w-full py-3.5 rounded-xl font-black text-base tracking-widest transition-all disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            style={{
+              background: isLoggingIn
+                ? "oklch(0.55 0.10 75)"
+                : "linear-gradient(135deg, oklch(0.73 0.14 75), oklch(0.65 0.16 55))",
+              color: "oklch(0.14 0.05 18)",
+              boxShadow: isLoggingIn
+                ? undefined
+                : "0 4px 24px oklch(0.73 0.14 75 / 0.35)",
+            }}
+          >
+            {isLoggingIn ? (
+              <>
+                <motion.span
+                  animate={{ rotate: 360 }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Number.POSITIVE_INFINITY,
+                    ease: "linear",
+                  }}
+                  className="inline-block w-4 h-4 rounded-full border-2 border-transparent"
+                  style={{
+                    borderTopColor: "oklch(0.14 0.05 18)",
+                    borderRightColor: "oklch(0.14 0.05 18 / 0.4)",
+                  }}
+                />
+                Connecting...
+              </>
+            ) : (
+              "Login"
+            )}
+          </motion.button>
+
+          <p
+            className="text-center text-xs"
+            style={{ color: "oklch(0.50 0.03 220)" }}
+          >
+            Secured by Internet Identity
+          </p>
+
+          <div
+            className="text-center text-xs"
+            style={{ color: "oklch(0.55 0.04 220)" }}
+          >
+            Don't have an account?{" "}
+            <button
+              type="button"
+              data-ocid="login.register_link"
+              onClick={onRegister}
+              className="font-semibold transition-opacity hover:opacity-80"
+              style={{ color: "oklch(0.73 0.14 75)", cursor: "pointer" }}
+            >
+              Register
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      <div
+        className="absolute bottom-4 text-center text-xs"
+        style={{ color: "oklch(0.40 0.02 220)" }}
+      >
+        © {new Date().getFullYear()} Built with ❤️ using{" "}
+        <a
+          href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:opacity-80 transition-opacity"
+          style={{ color: "oklch(0.55 0.04 220)" }}
+        >
+          caffeine.ai
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function RegisterScreen({ onLogin }: { onLogin: () => void }) {
+  const { login, isLoggingIn } = useInternetIdentity();
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+
+  const handleRegister = async () => {
+    if (!phone || !password || !confirmPassword) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+    toast("Registering...", { duration: 2000 });
+    await login();
+  };
+
+  return (
+    <div
+      className="min-h-screen flex flex-col items-center justify-center px-4"
+      style={{ background: BG_GRADIENT }}
+    >
+      <GlowBlob />
+
+      <motion.div
+        initial={{ opacity: 0, y: 32 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-sm"
+      >
+        <LogoBlock />
+
+        <div className="rounded-2xl p-6 space-y-4" style={CARD_STYLE}>
+          <h3
+            className="text-center font-bold text-lg tracking-wide"
+            style={{ color: "oklch(0.73 0.14 75)" }}
+          >
+            Register your phone
+          </h3>
+
+          <div>
+            <label
+              htmlFor="reg-phone"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Phone Number{" "}
+              <span style={{ color: "oklch(0.54 0.20 22)" }}>*</span>
+            </label>
+            <StyledInput
+              id="reg-phone"
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={setPhone}
+              data-ocid="register.input"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-pass"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Password <span style={{ color: "oklch(0.54 0.20 22)" }}>*</span>
+            </label>
+            <StyledInput
+              id="reg-pass"
+              type="password"
+              placeholder="Set Password"
+              value={password}
+              onChange={setPassword}
+              data-ocid="register.password.input"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-cpass"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Confirm Password{" "}
+              <span style={{ color: "oklch(0.54 0.20 22)" }}>*</span>
+            </label>
+            <StyledInput
+              id="reg-cpass"
+              type="password"
+              placeholder="Confirm Password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              data-ocid="register.confirm_password.input"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="reg-invite"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Invite Code{" "}
+              <span style={{ color: "oklch(0.50 0.03 220)" }}>(optional)</span>
+            </label>
+            <StyledInput
+              id="reg-invite"
+              type="text"
+              placeholder="Invite Code (optional)"
+              value={inviteCode}
+              onChange={setInviteCode}
+              data-ocid="register.invite_code.input"
+            />
+          </div>
+
+          <motion.button
+            type="button"
+            data-ocid="register.submit_button"
+            onClick={handleRegister}
+            disabled={isLoggingIn}
+            whileHover={{ scale: isLoggingIn ? 1 : 1.02 }}
+            whileTap={{ scale: isLoggingIn ? 1 : 0.97 }}
+            className="w-full py-3.5 rounded-xl font-black text-base tracking-widest transition-all disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            style={{
+              background: isLoggingIn
+                ? "oklch(0.55 0.10 75)"
+                : "linear-gradient(135deg, oklch(0.73 0.14 75), oklch(0.65 0.16 55))",
+              color: "oklch(0.14 0.05 18)",
+              boxShadow: isLoggingIn
+                ? undefined
+                : "0 4px 24px oklch(0.73 0.14 75 / 0.35)",
+            }}
+          >
+            {isLoggingIn ? (
+              <>
+                <motion.span
+                  animate={{ rotate: 360 }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Number.POSITIVE_INFINITY,
+                    ease: "linear",
+                  }}
+                  className="inline-block w-4 h-4 rounded-full border-2 border-transparent"
+                  style={{
+                    borderTopColor: "oklch(0.14 0.05 18)",
+                    borderRightColor: "oklch(0.14 0.05 18 / 0.4)",
+                  }}
+                />
+                Connecting...
+              </>
+            ) : (
+              "Register"
+            )}
+          </motion.button>
+
+          <p
+            className="text-center text-xs"
+            style={{ color: "oklch(0.50 0.03 220)" }}
+          >
+            Secured by Internet Identity
+          </p>
+
+          <div
+            className="text-center text-xs"
+            style={{ color: "oklch(0.55 0.04 220)" }}
+          >
+            Already have an account?{" "}
+            <button
+              type="button"
+              data-ocid="register.login_link"
+              onClick={onLogin}
+              className="font-semibold transition-opacity hover:opacity-80"
+              style={{ color: "oklch(0.73 0.14 75)", cursor: "pointer" }}
+            >
+              Login
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      <div
+        className="absolute bottom-4 text-center text-xs"
+        style={{ color: "oklch(0.40 0.02 220)" }}
+      >
+        © {new Date().getFullYear()} Built with ❤️ using{" "}
+        <a
+          href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:opacity-80 transition-opacity"
+          style={{ color: "oklch(0.55 0.04 220)" }}
+        >
+          caffeine.ai
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function WithdrawModal({
+  open,
+  onClose,
+  balance,
+  onSuccess,
+}: {
+  open: boolean;
+  onClose: () => void;
+  balance: bigint;
+  onSuccess: (newBalance: bigint) => void;
+}) {
   const { actor } = useActor();
+  const [amount, setAmount] = useState("");
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [error, setError] = useState("");
+
+  // Reset state when dialog opens
+  useEffect(() => {
+    if (open) {
+      setAmount("");
+      setError("");
+    }
+  }, [open]);
+
+  const validate = (val: string) => {
+    const n = Number(val);
+    if (!val || Number.isNaN(n) || n <= 0) return "Enter a valid amount.";
+    if (BigInt(Math.floor(n)) > balance) return "Amount exceeds your balance.";
+    return "";
+  };
+
+  const handleConfirm = async () => {
+    const err = validate(amount);
+    if (err) {
+      setError(err);
+      return;
+    }
+    if (!actor) return;
+    setIsWithdrawing(true);
+    try {
+      const amt = BigInt(Math.floor(Number(amount)));
+      await (actor as any).withdraw(amt);
+      const newBal = await actor.getBalance();
+      onSuccess(newBal);
+      toast.success(`Withdrew ₹${amt} successfully!`);
+      onClose();
+    } catch {
+      toast.error("Withdrawal failed. Insufficient balance.");
+    } finally {
+      setIsWithdrawing(false);
+    }
+  };
+
+  const handleQuick = (val: number) => {
+    setAmount(String(val));
+    setError("");
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        data-ocid="withdraw.dialog"
+        showCloseButton={false}
+        className="border-0 p-0 overflow-hidden max-w-sm"
+        style={{
+          background: "oklch(0.20 0.03 22 / 0.97)",
+          border: "1px solid oklch(0.73 0.14 75 / 0.25)",
+          boxShadow:
+            "0 20px 60px oklch(0 0 0 / 0.7), inset 0 1px 0 oklch(0.73 0.14 75 / 0.10)",
+        }}
+      >
+        {/* Header */}
+        <DialogHeader className="px-6 pt-6 pb-0">
+          <DialogTitle
+            className="text-xl font-black tracking-wide flex items-center gap-2"
+            style={{ color: "oklch(0.73 0.14 75)" }}
+          >
+            <span>💸</span> Withdraw Funds
+          </DialogTitle>
+          <div
+            className="text-sm mt-1"
+            style={{ color: "oklch(0.55 0.04 220)" }}
+          >
+            Available balance:{" "}
+            <span
+              className="font-bold"
+              style={{ color: "oklch(0.73 0.14 75)" }}
+            >
+              ₹{balance.toString()}
+            </span>
+          </div>
+        </DialogHeader>
+
+        <div className="px-6 pt-4 pb-6 space-y-4">
+          {/* Quick amounts */}
+          <div>
+            <div
+              className="text-xs font-semibold uppercase tracking-widest mb-2"
+              style={{ color: "oklch(0.55 0.04 220)" }}
+            >
+              Quick Amount
+            </div>
+            <div className="flex gap-2">
+              {QUICK_WITHDRAW.map((val) => (
+                <button
+                  type="button"
+                  key={val}
+                  data-ocid={`withdraw.amount.${val}.button`}
+                  onClick={() => handleQuick(val)}
+                  disabled={isWithdrawing}
+                  className="flex-1 py-2 rounded-lg text-sm font-bold transition-all active:scale-95 disabled:cursor-not-allowed"
+                  style={{
+                    background:
+                      amount === String(val)
+                        ? "oklch(0.54 0.20 22)"
+                        : "oklch(0.28 0.05 22 / 0.5)",
+                    border:
+                      amount === String(val)
+                        ? "1.5px solid oklch(0.54 0.20 22)"
+                        : "1.5px solid oklch(0.40 0.06 22 / 0.4)",
+                    color:
+                      amount === String(val) ? "white" : "oklch(0.70 0.06 22)",
+                  }}
+                >
+                  ₹{val}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom amount input */}
+          <div>
+            <div
+              className="text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.55 0.04 220)" }}
+            >
+              Or Enter Amount (₹)
+            </div>
+            <input
+              type="number"
+              min={1}
+              placeholder="0"
+              value={amount}
+              data-ocid="withdraw.input"
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setError("");
+              }}
+              disabled={isWithdrawing}
+              className="w-full px-4 py-3 rounded-xl text-lg font-bold outline-none transition-all disabled:opacity-50"
+              style={{
+                background: "oklch(0.14 0.02 220)",
+                border: error
+                  ? "1.5px solid oklch(0.54 0.20 22)"
+                  : "1.5px solid oklch(0.35 0.04 220)",
+                color: "white",
+              }}
+              onFocus={(e) => {
+                if (!error)
+                  e.currentTarget.style.borderColor =
+                    "oklch(0.73 0.14 75 / 0.6)";
+              }}
+              onBlur={(e) => {
+                if (!error)
+                  e.currentTarget.style.borderColor = "oklch(0.35 0.04 220)";
+              }}
+            />
+            {error && (
+              <p
+                data-ocid="withdraw.error_state"
+                className="mt-1.5 text-xs font-semibold"
+                style={{ color: "oklch(0.65 0.18 22)" }}
+              >
+                ⚠️ {error}
+              </p>
+            )}
+          </div>
+
+          {/* Actions */}
+          <DialogFooter className="flex gap-2 pt-1">
+            <button
+              type="button"
+              data-ocid="withdraw.cancel_button"
+              onClick={onClose}
+              disabled={isWithdrawing}
+              className="flex-1 py-3 rounded-xl font-semibold text-sm transition-all active:scale-95 disabled:opacity-50"
+              style={{
+                background: "transparent",
+                border: "1px solid oklch(0.40 0.04 220)",
+                color: "oklch(0.55 0.04 220)",
+              }}
+            >
+              Cancel
+            </button>
+            <motion.button
+              type="button"
+              data-ocid="withdraw.confirm_button"
+              onClick={handleConfirm}
+              disabled={isWithdrawing || !amount}
+              whileHover={{ scale: isWithdrawing || !amount ? 1 : 1.02 }}
+              whileTap={{ scale: isWithdrawing || !amount ? 1 : 0.97 }}
+              className="flex-1 py-3 rounded-xl font-black text-sm tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              style={{
+                background:
+                  isWithdrawing || !amount
+                    ? "oklch(0.35 0.08 22)"
+                    : "linear-gradient(135deg, oklch(0.60 0.22 22), oklch(0.50 0.20 38))",
+                color: "white",
+                boxShadow:
+                  isWithdrawing || !amount
+                    ? undefined
+                    : "0 4px 20px oklch(0.54 0.20 22 / 0.4)",
+              }}
+            >
+              {isWithdrawing ? (
+                <>
+                  <motion.span
+                    animate={{ rotate: 360 }}
+                    transition={{
+                      duration: 0.9,
+                      repeat: Number.POSITIVE_INFINITY,
+                      ease: "linear",
+                    }}
+                    className="inline-block w-4 h-4 rounded-full border-2 border-transparent"
+                    style={{
+                      borderTopColor: "white",
+                      borderRightColor: "rgba(255,255,255,0.4)",
+                    }}
+                  />
+                  <span data-ocid="withdraw.loading_state">Withdrawing...</span>
+                </>
+              ) : (
+                "Withdraw"
+              )}
+            </motion.button>
+          </DialogFooter>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Game() {
+  const { actor } = useActor();
+  const { clear } = useInternetIdentity();
   const [balance, setBalance] = useState<bigint>(0n);
   const [roundId, setRoundId] = useState<bigint>(1n);
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
@@ -39,6 +748,7 @@ export default function App() {
     amount: bigint;
   } | null>(null);
   const [isResolving, setIsResolving] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const roundIdRef = useRef(roundId);
   roundIdRef.current = roundId;
@@ -72,7 +782,10 @@ export default function App() {
     setIsResolving(true);
     isResolvingRef.current = true;
     try {
-      const result = await actor.resolveRound(roundIdRef.current);
+      const result = await actor.resolveRound(
+        roundIdRef.current,
+        BigInt(Math.floor(Math.random() * 10)),
+      );
       const num = Number(result.number);
       const col = result.color;
       const prevBal = balanceRef.current;
@@ -84,7 +797,11 @@ export default function App() {
       setLastResult({ number: num, color: col, won, amount: winAmount });
       setHistory((prev) =>
         [
-          { color: col, number: result.number, timestamp: result.timestamp },
+          {
+            color: col,
+            number: result.number,
+            timestamp: 0n,
+          },
           ...prev,
         ].slice(0, 10),
       );
@@ -100,13 +817,20 @@ export default function App() {
       }
     } catch {
       try {
-        const result = await actor.resolveRound(roundIdRef.current);
+        const result = await actor.resolveRound(
+          roundIdRef.current,
+          BigInt(Math.floor(Math.random() * 10)),
+        );
         const num = Number(result.number);
         const col = result.color;
         setLastResult({ number: num, color: col, won: false, amount: 0n });
         setHistory((prev) =>
           [
-            { color: col, number: result.number, timestamp: result.timestamp },
+            {
+              color: col,
+              number: result.number,
+              timestamp: 0n,
+            },
             ...prev,
           ].slice(0, 10),
         );
@@ -123,7 +847,6 @@ export default function App() {
   const resolveRef = useRef(resolveCurrentRound);
   resolveRef.current = resolveCurrentRound;
 
-  // Timer — use ref to avoid stale closure
   // biome-ignore lint/correctness/useExhaustiveDependencies: roundId intentionally triggers timer reset
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -146,7 +869,8 @@ export default function App() {
   const handleDeposit = async () => {
     try {
       if (!actor) return;
-      const newBal = await actor.deposit();
+      await actor.deposit();
+      const newBal = await actor.getBalance();
       setBalance(newBal);
       toast.success("Deposited ₹500 successfully!");
     } catch {
@@ -236,7 +960,7 @@ export default function App() {
               RAJA GAME
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <div className="text-right">
               <div className="text-xs text-muted-foreground uppercase tracking-wider">
                 Balance
@@ -257,9 +981,43 @@ export default function App() {
             >
               + Deposit
             </button>
+            <button
+              type="button"
+              data-ocid="withdraw.open_modal_button"
+              onClick={() => setWithdrawOpen(true)}
+              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all active:scale-95"
+              style={{
+                background: "oklch(0.38 0.14 30 / 0.85)",
+                border: "1px solid oklch(0.54 0.18 30 / 0.5)",
+                color: "oklch(0.80 0.12 38)",
+              }}
+            >
+              Withdraw
+            </button>
+            <button
+              type="button"
+              data-ocid="logout.button"
+              onClick={clear}
+              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all active:scale-95"
+              style={{
+                background: "transparent",
+                border: "1px solid oklch(0.40 0.04 220)",
+                color: "oklch(0.55 0.04 220)",
+              }}
+            >
+              Logout
+            </button>
           </div>
         </div>
       </header>
+
+      {/* Withdraw Modal */}
+      <WithdrawModal
+        open={withdrawOpen}
+        onClose={() => setWithdrawOpen(false)}
+        balance={balance}
+        onSuccess={(newBal) => setBalance(newBal)}
+      />
 
       {/* Promo strip */}
       <div
@@ -381,7 +1139,11 @@ export default function App() {
                   background: lastResult.won
                     ? "oklch(0.64 0.18 155 / 0.15)"
                     : "oklch(0.54 0.20 22 / 0.15)",
-                  border: `1px solid ${lastResult.won ? "oklch(0.64 0.18 155 / 0.3)" : "oklch(0.54 0.20 22 / 0.3)"}`,
+                  border: `1px solid ${
+                    lastResult.won
+                      ? "oklch(0.64 0.18 155 / 0.3)"
+                      : "oklch(0.54 0.20 22 / 0.3)"
+                  }`,
                 }}
               >
                 <div
@@ -708,5 +1470,69 @@ export default function App() {
         </a>
       </footer>
     </div>
+  );
+}
+
+function AppInner() {
+  const { identity, isInitializing } = useInternetIdentity();
+  const [view, setView] = useState<"login" | "register">("login");
+
+  if (isInitializing) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: BG_GRADIENT }}
+      >
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{
+            duration: 1.2,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: "linear",
+          }}
+          className="w-10 h-10 rounded-full border-4 border-transparent"
+          style={{
+            borderTopColor: "oklch(0.73 0.14 75)",
+            borderRightColor: "oklch(0.73 0.14 75 / 0.4)",
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (identity) return <Game />;
+
+  return (
+    <AnimatePresence mode="wait">
+      {view === "login" ? (
+        <motion.div
+          key="login"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 20 }}
+          transition={{ duration: 0.25 }}
+        >
+          <LoginScreen onRegister={() => setView("register")} />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="register"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.25 }}
+        >
+          <RegisterScreen onLogin={() => setView("login")} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export default function App() {
+  return (
+    <InternetIdentityProvider>
+      <AppInner />
+    </InternetIdentityProvider>
   );
 }
