@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Toaster } from "@/components/ui/sonner";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -29,7 +30,7 @@ function colorHex(color: string) {
   return "#d63b36";
 }
 
-const BET_AMOUNTS = [10n, 50n, 100n, 500n];
+const _BET_AMOUNTS = [10n, 50n, 100n, 500n];
 const ROUND_DURATION = 30;
 const QUICK_WITHDRAW = [100, 200, 500];
 
@@ -140,9 +141,36 @@ function StyledInput({
   );
 }
 
-function LoginScreen({ onRegister }: { onRegister: () => void }) {
+function LoginScreen({
+  onRegister,
+  onDemoLogin,
+}: { onRegister: () => void; onDemoLogin: (v: boolean) => void }) {
   const { login, isLoggingIn, isInitializing } = useInternetIdentity();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleEmailLogin = () => {
+    if (!email || !password) {
+      toast.error("Please enter email and password.");
+      return;
+    }
+    const stored = localStorage.getItem(`rg_user_${email}`);
+    if (!stored) {
+      toast.error("Invalid email or password.");
+      return;
+    }
+    try {
+      const user = JSON.parse(stored);
+      if (user.password !== password) {
+        toast.error("Invalid email or password.");
+        return;
+      }
+      localStorage.setItem("rg_session", email);
+      onDemoLogin(true);
+    } catch {
+      toast.error("Invalid email or password.");
+    }
+  };
 
   if (isInitializing) {
     return (
@@ -185,19 +213,71 @@ function LoginScreen({ onRegister }: { onRegister: () => void }) {
         <div className="rounded-2xl p-6 space-y-4" style={CARD_STYLE}>
           <div>
             <label
-              htmlFor="phone"
+              htmlFor="email"
               className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
               style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
             >
-              Phone Number
+              Email Address
             </label>
             <StyledInput
-              id="phone"
-              type="tel"
-              placeholder="Phone Number"
-              value={phone}
-              onChange={setPhone}
+              id="email"
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={setEmail}
               data-ocid="login.input"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="pass"
+              className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
+              style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
+            >
+              Password
+            </label>
+            <StyledInput
+              id="pass"
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={setPassword}
+              data-ocid="login.password.input"
+            />
+          </div>
+
+          <motion.button
+            type="button"
+            data-ocid="login.email_submit_button"
+            onClick={handleEmailLogin}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            className="w-full py-3.5 rounded-xl font-black text-base tracking-widest transition-all flex items-center justify-center gap-2"
+            style={{
+              background:
+                "linear-gradient(135deg, oklch(0.73 0.14 75), oklch(0.65 0.16 55))",
+              color: "oklch(0.14 0.05 18)",
+              boxShadow: "0 4px 24px oklch(0.73 0.14 75 / 0.35)",
+            }}
+          >
+            Login with Email
+          </motion.button>
+
+          <div className="flex items-center gap-3 my-1">
+            <div
+              className="flex-1 h-px"
+              style={{ background: "oklch(0.35 0.03 220)" }}
+            />
+            <span
+              className="text-xs font-semibold"
+              style={{ color: "oklch(0.50 0.03 220)" }}
+            >
+              OR
+            </span>
+            <div
+              className="flex-1 h-px"
+              style={{ background: "oklch(0.35 0.03 220)" }}
             />
           </div>
 
@@ -286,14 +366,14 @@ function LoginScreen({ onRegister }: { onRegister: () => void }) {
 }
 
 function RegisterScreen({ onLogin }: { onLogin: () => void }) {
-  const { login, isLoggingIn } = useInternetIdentity();
-  const [phone, setPhone] = useState("");
+  const { isLoggingIn } = useInternetIdentity();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
 
   const handleRegister = async () => {
-    if (!phone || !password || !confirmPassword) {
+    if (!email || !password || !confirmPassword) {
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -301,8 +381,12 @@ function RegisterScreen({ onLogin }: { onLogin: () => void }) {
       toast.error("Passwords do not match.");
       return;
     }
-    toast("Registering...", { duration: 2000 });
-    await login();
+    localStorage.setItem(
+      `rg_user_${email}`,
+      JSON.stringify({ email, password }),
+    );
+    toast.success("Account created! You can now login.");
+    onLogin();
   };
 
   return (
@@ -325,24 +409,24 @@ function RegisterScreen({ onLogin }: { onLogin: () => void }) {
             className="text-center font-bold text-lg tracking-wide"
             style={{ color: "oklch(0.73 0.14 75)" }}
           >
-            Register your phone
+            Create Account
           </h3>
 
           <div>
             <label
-              htmlFor="reg-phone"
+              htmlFor="reg-email"
               className="block text-xs font-semibold uppercase tracking-widest mb-1.5"
               style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
             >
-              Phone Number{" "}
+              Email Address{" "}
               <span style={{ color: "oklch(0.54 0.20 22)" }}>*</span>
             </label>
             <StyledInput
-              id="reg-phone"
-              type="tel"
-              placeholder="Phone Number"
-              value={phone}
-              onChange={setPhone}
+              id="reg-email"
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={setEmail}
               data-ocid="register.input"
             />
           </div>
@@ -729,9 +813,406 @@ function WithdrawModal({
   );
 }
 
+interface DepositScreenProps {
+  balance: bigint;
+  onBack: () => void;
+  onDeposit: () => Promise<void>;
+}
+
+function DepositScreen({ balance, onBack, onDeposit }: DepositScreenProps) {
+  const [activeMethod, setActiveMethod] = useState<string>("UPI");
+  const [isDepositing, setIsDepositing] = useState(false);
+
+  const handleDeposit = async () => {
+    setIsDepositing(true);
+    try {
+      await onDeposit();
+      onBack();
+    } finally {
+      setIsDepositing(false);
+    }
+  };
+
+  return (
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ background: "#5b1a1a" }}
+    >
+      {/* Header */}
+      <div
+        className="flex items-center gap-3 px-4 py-4"
+        style={{ background: "#7a1f1f" }}
+      >
+        <button
+          type="button"
+          data-ocid="deposit.back_button"
+          onClick={onBack}
+          className="text-white text-xl font-bold leading-none"
+          aria-label="Go back"
+        >
+          ←
+        </button>
+        <span className="text-white text-lg font-semibold">Deposit</span>
+      </div>
+
+      {/* Balance Card */}
+      <div
+        className="mx-4 mt-4 p-5 rounded-2xl"
+        style={{ background: "linear-gradient(to right, #f4b400, #ffcc00)" }}
+      >
+        <div className="text-3xl font-bold text-black">
+          ₹ {balance.toString()}
+        </div>
+        <div className="text-black/70 text-sm mt-1">Balance</div>
+      </div>
+
+      {/* Payment Options */}
+      <div className="mx-4 mt-4 flex gap-3">
+        {["UPI", "PayTM", "USDT"].map((method) => (
+          <button
+            key={method}
+            type="button"
+            data-ocid={`deposit.${method.toLowerCase()}.toggle`}
+            onClick={() => setActiveMethod(method)}
+            className="flex-1 py-3 rounded-xl text-white text-sm font-medium text-center transition-all"
+            style={{
+              background: activeMethod === method ? "#f4b400" : "#6d1d1d",
+              color: activeMethod === method ? "black" : "white",
+              border:
+                activeMethod === method
+                  ? "2px solid #ffcc00"
+                  : "2px solid transparent",
+            }}
+          >
+            {method}
+          </button>
+        ))}
+      </div>
+
+      {/* Channel Section */}
+      <div
+        className="mx-4 mt-4 p-4 rounded-xl"
+        style={{ background: "#8b2a2a" }}
+      >
+        <div className="text-white font-semibold mb-1">Select Channel</div>
+        <div className="text-white/70 text-sm">SG-pay (100 - 50K)</div>
+      </div>
+
+      {/* Deposit Button */}
+      <div className="mx-4 mt-6">
+        <button
+          type="button"
+          data-ocid="deposit.submit_button"
+          onClick={handleDeposit}
+          disabled={isDepositing}
+          className="w-full py-4 rounded-xl text-black font-bold text-base transition-all active:scale-95 disabled:opacity-60"
+          style={{ background: "#f4b400" }}
+        >
+          {isDepositing ? "Processing..." : "Deposit ₹500"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── ProfileScreen ──────────────────────────────────────────────────────────
+function ProfileScreen({
+  balance,
+  onNavigate,
+  onMenuClick,
+}: {
+  balance: bigint;
+  onNavigate: (tab: string) => void;
+  onMenuClick?: (item: string) => void;
+}) {
+  const { clear } = useInternetIdentity();
+  const handleLogout = () => {
+    clear();
+    localStorage.removeItem("rg_session");
+    window.location.reload();
+  };
+  const menuItems = [
+    { label: "Deposit History", icon: "📥" },
+    { label: "Withdraw History", icon: "📤" },
+    { label: "Notification", icon: "🔔" },
+    { label: "Gift", icon: "🎁" },
+  ];
+
+  return (
+    <div
+      className="min-h-screen pb-24 flex flex-col"
+      style={{ background: "#5b1a1a", color: "white" }}
+    >
+      {/* Header */}
+      <header
+        className="py-4 text-center text-lg font-bold"
+        style={{ background: "#7a1f1f" }}
+      >
+        Profile
+      </header>
+
+      {/* Profile Card */}
+      <div
+        className="mx-4 mt-4 rounded-2xl p-6 flex flex-col items-center gap-2"
+        style={{ background: "#8b2a2a" }}
+      >
+        <img
+          src="https://i.pravatar.cc/100"
+          alt="avatar"
+          data-ocid="profile.card"
+          className="w-20 h-20 rounded-full border-4"
+          style={{ borderColor: "oklch(0.73 0.14 75)" }}
+        />
+        <h2 className="text-xl font-bold mt-1">Member123</h2>
+        <p className="text-sm opacity-70">UID: 123456</p>
+        <div
+          className="mt-2 text-2xl font-bold"
+          style={{ color: "oklch(0.73 0.14 75)" }}
+        >
+          ₹{balance.toString()}
+        </div>
+        <p className="text-xs opacity-50">Wallet Balance</p>
+        <div className="flex gap-3 mt-3">
+          <button
+            type="button"
+            data-ocid="profile.deposit.button"
+            onClick={() => onNavigate("wallet")}
+            className="px-5 py-2 rounded-full text-sm font-semibold text-black"
+            style={{ background: "oklch(0.73 0.14 75)" }}
+          >
+            + Deposit
+          </button>
+          <button
+            type="button"
+            data-ocid="profile.withdraw.button"
+            onClick={() => onNavigate("home")}
+            className="px-5 py-2 rounded-full text-sm font-semibold"
+            style={{ background: "#d63b36", color: "white" }}
+          >
+            Withdraw
+          </button>
+        </div>
+      </div>
+
+      {/* Menu Items */}
+      <div className="mx-4 mt-4 flex flex-col gap-3">
+        {menuItems.map((item, i) => (
+          <motion.button
+            key={item.label}
+            type="button"
+            data-ocid={`profile.menu.item.${i + 1}`}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.06 }}
+            onClick={() => item.label === "Gift" && onMenuClick?.(item.label)}
+            className="flex items-center justify-between px-5 py-4 rounded-xl w-full text-left"
+            style={{ background: "#8b2a2a" }}
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xl">{item.icon}</span>
+              <span className="font-medium">{item.label}</span>
+            </div>
+            <ChevronRight size={18} style={{ opacity: 0.5 }} />
+          </motion.button>
+        ))}
+
+        <motion.button
+          type="button"
+          data-ocid="profile.logout.button"
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: menuItems.length * 0.06 }}
+          onClick={handleLogout}
+          className="flex items-center justify-between px-5 py-4 rounded-xl w-full text-left"
+          style={{ background: "#6b1a1a", color: "#ff7c7c" }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl">🚪</span>
+            <span className="font-medium">Logout</span>
+          </div>
+          <ChevronRight size={18} style={{ opacity: 0.5 }} />
+        </motion.button>
+      </div>
+    </div>
+  );
+}
+
+// ── GiftScreen ──────────────────────────────────────────────────────────────
+function GiftScreen({ onBack }: { onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const now = new Date();
+  const fmt = (d: Date) =>
+    d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const [giftHistory, setGiftHistory] = useState<
+    { id: number; amount: number; time: string }[]
+  >([
+    { id: 1, amount: 500, time: fmt(new Date(now.getTime() - 60000 * 5)) },
+    { id: 2, amount: 100, time: fmt(new Date(now.getTime() - 60000 * 30)) },
+  ]);
+
+  const handleClaim = () => {
+    if (!code.trim()) {
+      toast.error("Please enter a gift code.");
+      return;
+    }
+    setGiftHistory((prev) => [
+      { id: Date.now(), amount: 500, time: fmt(new Date()) },
+      ...prev,
+    ]);
+    toast.success("Gift Claimed! 🎁 ₹500 added");
+    setCode("");
+  };
+
+  return (
+    <div
+      className="flex-1 pb-24"
+      style={{ background: "#5b1a1a", color: "white" }}
+    >
+      {/* Header */}
+      <header
+        className="flex items-center gap-3 py-4 px-4"
+        style={{ background: "#7a1f1f" }}
+      >
+        <button
+          type="button"
+          data-ocid="gift.back.button"
+          onClick={onBack}
+          className="p-1 rounded-full"
+          style={{ color: "oklch(0.73 0.14 75)" }}
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <span className="text-lg font-bold">Gift</span>
+      </header>
+
+      {/* Gift Code Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="mx-4 mt-4 rounded-2xl p-6"
+        style={{ background: "#8b2a2a" }}
+      >
+        <h3
+          className="font-bold text-base mb-4"
+          style={{ color: "oklch(0.73 0.14 75)" }}
+        >
+          🎁 Gift Code
+        </h3>
+        <input
+          data-ocid="gift.input"
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="Enter gift code"
+          className="w-full px-4 py-3 rounded-xl text-white outline-none text-sm"
+          style={{
+            background: "oklch(0.14 0.02 220)",
+            border: "1.5px solid oklch(0.35 0.04 220)",
+          }}
+        />
+        <button
+          type="button"
+          data-ocid="gift.submit_button"
+          onClick={handleClaim}
+          className="mt-3 w-full py-3 rounded-xl font-bold text-black text-sm transition-opacity hover:opacity-90"
+          style={{ background: "oklch(0.73 0.14 75)" }}
+        >
+          Receive
+        </button>
+      </motion.div>
+
+      {/* Gift History */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, delay: 0.1 }}
+        className="mx-4 mt-4 rounded-2xl p-6"
+        style={{ background: "#8b2a2a" }}
+      >
+        <h3
+          className="font-bold text-base mb-4"
+          style={{ color: "oklch(0.73 0.14 75)" }}
+        >
+          📜 Gift History
+        </h3>
+        {giftHistory.length === 0 ? (
+          <p
+            data-ocid="gift.empty_state"
+            className="text-sm opacity-50 text-center py-4"
+          >
+            No gifts claimed yet.
+          </p>
+        ) : (
+          <div data-ocid="gift.list" className="flex flex-col gap-3">
+            {giftHistory.map((g, i) => (
+              <div
+                key={g.id}
+                data-ocid={`gift.item.${i + 1}`}
+                className="flex items-center justify-between px-4 py-3 rounded-xl"
+                style={{ background: "oklch(0.18 0.03 18)" }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">🎁</span>
+                  <span
+                    className="font-semibold text-sm"
+                    style={{ color: "#22b05a" }}
+                  >
+                    ₹{g.amount} received
+                  </span>
+                </div>
+                <span className="text-xs opacity-50">{g.time}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </motion.div>
+    </div>
+  );
+}
+
+// ── BottomNav ───────────────────────────────────────────────────────────────
+function BottomNav({
+  activeTab,
+  onNavigate,
+}: { activeTab: string; onNavigate: (tab: string) => void }) {
+  const tabs = [
+    { id: "home", label: "Home", emoji: "🏠" },
+    { id: "wallet", label: "Wallet", emoji: "💰" },
+    { id: "games", label: "Games", emoji: "🎮" },
+    { id: "activity", label: "Activity", emoji: "📊" },
+    { id: "profile", label: "Profile", emoji: "👤" },
+  ];
+
+  return (
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-50 flex justify-around items-center py-2 px-1"
+      style={{ background: "#7a1f1f", borderTop: "1px solid #a03030" }}
+    >
+      {tabs.map((tab) => {
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            data-ocid={`nav.${tab.id}.tab`}
+            onClick={() => onNavigate(tab.id)}
+            className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-all"
+            style={{
+              color: isActive ? "#f4b400" : "rgba(255,255,255,0.75)",
+            }}
+          >
+            <span style={{ fontSize: 20 }}>{tab.emoji}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 function Game() {
   const { actor } = useActor();
-  const { clear } = useInternetIdentity();
+
   const [balance, setBalance] = useState<bigint>(0n);
   const [roundId, setRoundId] = useState<bigint>(1n);
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
@@ -750,6 +1231,12 @@ function Game() {
   } | null>(null);
   const [isResolving, setIsResolving] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [gameView, setGameView] = useState<
+    "main" | "deposit" | "profile" | "gift"
+  >("main");
+  const [txHistory, setTxHistory] = useState<
+    { type: "Deposit" | "Withdraw"; amount: number; time: string }[]
+  >([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const roundIdRef = useRef(roundId);
   roundIdRef.current = roundId;
@@ -873,6 +1360,10 @@ function Game() {
       await actor.deposit();
       const newBal = await actor.getBalance();
       setBalance(newBal);
+      setTxHistory((prev) => [
+        { type: "Deposit", amount: 500, time: new Date().toLocaleTimeString() },
+        ...prev,
+      ]);
       toast.success("Deposited ₹500 successfully!");
     } catch {
       toast.error("Deposit failed.");
@@ -932,575 +1423,758 @@ function Game() {
     }
   };
 
-  const timerPercent = (timeLeft / ROUND_DURATION) * 100;
   const timerUrgent = timeLeft <= 5;
   const canBet =
     !betPlaced &&
     (selectedColor !== null || selectedNumber !== null) &&
     timeLeft > 3;
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Toaster position="top-center" theme="dark" />
+  const activeNavTab =
+    gameView === "deposit"
+      ? "wallet"
+      : gameView === "profile"
+        ? "profile"
+        : gameView === "gift"
+          ? "activity"
+          : "home";
 
-      {/* Header */}
-      <header
-        className="sticky top-0 z-50"
-        style={{
-          background:
-            "linear-gradient(180deg, oklch(0.18 0.09 18), oklch(0.20 0.07 18))",
-        }}
+  const handleNavNavigate = (tab: string) => {
+    if (tab === "home" || tab === "games") setGameView("main");
+    else if (tab === "wallet") setGameView("deposit");
+    else if (tab === "profile") setGameView("profile");
+    else if (tab === "activity") setGameView("gift");
+  };
+
+  if (gameView === "deposit") {
+    return (
+      <div
+        className="min-h-screen flex flex-col"
+        style={{ background: "#5b1a1a" }}
       >
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">👑</span>
-            <h1
-              className="text-xl font-bold tracking-widest gold-glow"
-              style={{ color: "oklch(0.73 0.14 75)" }}
-            >
-              RAJA GAME
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="text-right">
-              <div className="text-xs text-muted-foreground uppercase tracking-wider">
-                Balance
-              </div>
-              <div
-                className="font-bold text-lg"
-                style={{ color: "oklch(0.73 0.14 75)" }}
-              >
-                ₹{balance.toString()}
-              </div>
-            </div>
-            <button
-              type="button"
-              data-ocid="deposit.button"
-              onClick={handleDeposit}
-              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all active:scale-95"
-              style={{ background: "oklch(0.54 0.20 22)", color: "white" }}
-            >
-              + Deposit
-            </button>
-            <button
-              type="button"
-              data-ocid="withdraw.open_modal_button"
-              onClick={() => setWithdrawOpen(true)}
-              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all active:scale-95"
-              style={{
-                background: "oklch(0.38 0.14 30 / 0.85)",
-                border: "1px solid oklch(0.54 0.18 30 / 0.5)",
-                color: "oklch(0.80 0.12 38)",
-              }}
-            >
-              Withdraw
-            </button>
-            <button
-              type="button"
-              data-ocid="logout.button"
-              onClick={clear}
-              className="px-3 py-1.5 rounded-md text-sm font-semibold transition-all active:scale-95"
-              style={{
-                background: "transparent",
-                border: "1px solid oklch(0.40 0.04 220)",
-                color: "oklch(0.55 0.04 220)",
-              }}
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
+        <DepositScreen
+          balance={balance}
+          onBack={() => setGameView("main")}
+          onDeposit={handleDeposit}
+        />
+        <BottomNav activeTab={activeNavTab} onNavigate={handleNavNavigate} />
+      </div>
+    );
+  }
+
+  if (gameView === "profile") {
+    return (
+      <div
+        className="min-h-screen flex flex-col"
+        style={{ background: "#5b1a1a" }}
+      >
+        <ProfileScreen
+          balance={balance}
+          onNavigate={handleNavNavigate}
+          onMenuClick={(item) => {
+            if (item === "Gift") setGameView("gift");
+          }}
+        />
+        <BottomNav activeTab={activeNavTab} onNavigate={handleNavNavigate} />
+      </div>
+    );
+  }
+
+  if (gameView === "gift") {
+    return (
+      <div
+        className="min-h-screen flex flex-col"
+        style={{ background: "#5b1a1a" }}
+      >
+        <GiftScreen onBack={() => setGameView("profile")} />
+        <BottomNav activeTab="activity" onNavigate={handleNavNavigate} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="min-h-screen flex flex-col pb-20"
+      style={{
+        background: "linear-gradient(#6b0f0f, #3b0000)",
+        color: "white",
+      }}
+    >
+      <Toaster position="top-center" theme="dark" />
 
       {/* Withdraw Modal */}
       <WithdrawModal
         open={withdrawOpen}
         onClose={() => setWithdrawOpen(false)}
         balance={balance}
-        onSuccess={(newBal) => setBalance(newBal)}
+        onSuccess={(newBal) => {
+          const amt = Number(balance - newBal);
+          setTxHistory((prev) => [
+            {
+              type: "Withdraw",
+              amount: amt,
+              time: new Date().toLocaleTimeString(),
+            },
+            ...prev,
+          ]);
+          setBalance(newBal);
+        }}
       />
 
-      {/* Promo strip */}
+      {/* Header */}
       <div
-        className="py-2 text-center text-sm font-semibold tracking-wide"
         style={{
-          background:
-            "linear-gradient(90deg, oklch(0.28 0.10 22), oklch(0.36 0.14 22), oklch(0.28 0.10 22))",
-          color: "oklch(0.73 0.14 75)",
+          padding: "15px",
+          textAlign: "center",
+          fontSize: "22px",
+          fontWeight: "bold",
         }}
       >
-        🎰 Predict the winning color or number — Win BIG! 🎰
+        👑 RAJA GAME
       </div>
 
-      {/* WinGo Tabs */}
-      <div className="max-w-2xl mx-auto w-full px-4 pt-3">
-        <div className="flex gap-2">
-          {(["30s", "1Min", "3Min", "5Min"] as const).map((tab) => (
-            <button
-              type="button"
-              key={tab}
-              data-ocid={`game.${tab.toLowerCase()}.tab`}
-              onClick={() => setActiveTab(tab)}
-              className="flex-1 py-2 rounded-xl text-sm font-bold transition-all"
-              style={{
-                background:
-                  activeTab === tab
-                    ? "oklch(0.73 0.14 75)"
-                    : "oklch(0.22 0.06 18)",
-                color:
-                  activeTab === tab
-                    ? "oklch(0.14 0.05 18)"
-                    : "oklch(0.70 0.05 220)",
-                border:
-                  activeTab === tab
-                    ? "2px solid oklch(0.73 0.14 75)"
-                    : "2px solid oklch(0.32 0.06 18 / 0.5)",
-              }}
-            >
-              {tab}
-            </button>
-          ))}
+      {/* Wallet Card */}
+      <div
+        style={{
+          margin: "10px",
+          padding: "15px",
+          borderRadius: "15px",
+          background: "linear-gradient(145deg,#7a1f1f,#5c1414)",
+          boxShadow: "0 4px 10px rgba(0,0,0,0.5)",
+        }}
+      >
+        <h2 style={{ margin: 0, fontSize: "24px" }}>
+          ₹ <span data-ocid="wallet.balance">{balance.toString()}</span>
+        </h2>
+        <p style={{ margin: "4px 0 10px", opacity: 0.8, fontSize: "14px" }}>
+          Wallet balance
+        </p>
+        <div style={{ display: "flex", gap: "10px" }}>
+          <button
+            type="button"
+            data-ocid="withdraw.open_modal_button"
+            onClick={() => setWithdrawOpen(true)}
+            style={{
+              flex: 1,
+              padding: "12px",
+              border: "none",
+              borderRadius: "25px",
+              fontWeight: "bold",
+              background: "#ff5c5c",
+              color: "white",
+              cursor: "pointer",
+            }}
+          >
+            Withdraw
+          </button>
+          <button
+            type="button"
+            data-ocid="deposit.button"
+            onClick={() => setGameView("deposit")}
+            style={{
+              flex: 1,
+              padding: "12px",
+              border: "none",
+              borderRadius: "25px",
+              fontWeight: "bold",
+              background: "#2ecc71",
+              color: "white",
+              cursor: "pointer",
+            }}
+          >
+            Deposit
+          </button>
         </div>
       </div>
 
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-3 space-y-4">
-        {/* Main game card */}
-        <div
-          className="rounded-2xl card-glow overflow-hidden"
-          style={{ background: "oklch(0.24 0.01 220)" }}
+      {/* Notice */}
+      <div
+        style={{
+          margin: "10px",
+          padding: "10px",
+          borderRadius: "20px",
+          background: "#7a1f1f",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span>Welcome to Raja Game</span>
+        <span
+          style={{
+            background: "pink",
+            padding: "5px 10px",
+            borderRadius: "20px",
+            color: "#333",
+            fontSize: "13px",
+          }}
         >
-          {/* Timer section */}
-          <div
-            data-ocid="timer.panel"
-            className="relative px-6 py-5"
+          Detail
+        </span>
+      </div>
+
+      {/* Tabs */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-around",
+          margin: "10px",
+          gap: "8px",
+        }}
+      >
+        {(["30s", "1Min", "3Min", "5Min"] as const).map((tab) => (
+          <button
+            type="button"
+            key={tab}
+            data-ocid={`game.${tab.toLowerCase()}.tab`}
+            onClick={() => setActiveTab(tab)}
             style={{
-              background: "oklch(0.73 0.14 75)",
+              flex: 1,
+              padding: "10px 4px",
+              borderRadius: "10px",
+              border: "none",
+              fontWeight: "bold",
+              cursor: "pointer",
+              background: activeTab === tab ? "#f4b400" : "#5c1414",
+              color: activeTab === tab ? "black" : "white",
             }}
           >
-            <div className="flex items-center justify-between mb-3">
-              <div
-                className="text-sm font-semibold uppercase tracking-widest"
-                style={{ color: "oklch(0.73 0.14 75 / 0.8)" }}
-              >
-                Round
-              </div>
-              <div
-                className="px-3 py-1 rounded-full text-xs font-bold"
-                style={{
-                  background: "oklch(0.14 0.05 18 / 0.3)",
-                  color: "oklch(0.14 0.05 18)",
-                }}
-              >
-                #{roundId.toString()}
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-3 my-2">
-              {String(timeLeft)
-                .padStart(2, "0")
-                .split("")
-                .map((digit, i) => (
-                  <motion.div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: stable positional digits
-                    key={i}
-                    className="flex items-center justify-center rounded-xl"
-                    style={{
-                      background: "oklch(0.14 0.05 18 / 0.2)",
-                      width: 72,
-                      height: 88,
-                      fontSize: 64,
-                      fontWeight: 900,
-                      fontVariantNumeric: "tabular-nums",
-                      color: timerUrgent
-                        ? "oklch(0.54 0.20 22)"
-                        : "oklch(0.12 0.04 18)",
-                      boxShadow: "inset 0 2px 8px oklch(0 0 0 / 0.6)",
-                    }}
-                    animate={timerUrgent ? { scale: [1, 1.05, 1] } : {}}
-                    transition={{
-                      duration: 0.5,
-                      repeat: timerUrgent ? Number.POSITIVE_INFINITY : 0,
-                    }}
-                  >
-                    {digit}
-                  </motion.div>
-                ))}
-              <div
-                className="text-5xl font-black"
-                style={{ color: timerUrgent ? "oklch(0.54 0.20 22)" : "white" }}
-              >
-                s
-              </div>
-            </div>
-            {/* Progress bar */}
-            <div
-              className="mt-3 h-1.5 rounded-full overflow-hidden"
-              style={{ background: "oklch(0.14 0.05 18 / 0.2)" }}
-            >
-              <motion.div
-                className="h-full rounded-full"
-                style={{
-                  background: timerUrgent
-                    ? "oklch(0.54 0.20 22)"
-                    : "oklch(0.14 0.05 18 / 0.5)",
-                }}
-                animate={{ width: `${timerPercent}%` }}
-                transition={{ duration: 0.9, ease: "linear" }}
-              />
-            </div>
-            <div
-              className="text-center mt-1 text-xs"
-              style={{ color: "oklch(0.14 0.05 18 / 0.7)" }}
-            >
-              {betPlaced
-                ? "⏳ Bet locked — waiting for result..."
-                : timeLeft <= 3
-                  ? "⚠️ Betting closing!"
-                  : "Place your bet before time runs out"}
-            </div>
-          </div>
+            {tab}
+          </button>
+        ))}
+      </div>
 
-          {/* Result notification */}
-          <AnimatePresence>
-            {lastResult && (
-              <motion.div
-                data-ocid="result.panel"
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mx-4 mt-4 px-4 py-3 rounded-xl flex items-center gap-3"
+      {/* Game Box (Timer) */}
+      <div
+        data-ocid="timer.panel"
+        style={{
+          background: "linear-gradient(#f4b400,#ffcc00)",
+          margin: "10px",
+          padding: "15px",
+          borderRadius: "15px",
+          color: "black",
+          textAlign: "center",
+        }}
+      >
+        <div style={{ fontSize: "14px", marginBottom: "4px" }}>
+          Time remaining · Round #{roundId.toString()}
+        </div>
+        <div
+          style={{
+            fontSize: "48px",
+            fontWeight: "bold",
+            color: timerUrgent ? "#c0392b" : "black",
+          }}
+        >
+          <div
+            style={{ display: "flex", gap: "5px", justifyContent: "center" }}
+          >
+            {timeLeft
+              .toString()
+              .padStart(2, "0")
+              .split("")
+              .map((d, i) => (
+                <div
+                  // biome-ignore lint/suspicious/noArrayIndexKey: digit position
+                  key={i}
+                  style={{
+                    background: "#000",
+                    color: "#fff",
+                    padding: "10px",
+                    fontSize: "20px",
+                    borderRadius: "5px",
+                    width: "30px",
+                    textAlign: "center",
+                    fontWeight: "bold",
+                  }}
+                >
+                  {d}
+                </div>
+              ))}
+          </div>
+        </div>
+        {betPlaced ? (
+          <div style={{ fontSize: "12px", opacity: 0.7 }}>
+            ⏳ Bet locked — waiting for result...
+          </div>
+        ) : timeLeft <= 3 ? (
+          <div
+            style={{ fontSize: "12px", color: "#c0392b", fontWeight: "bold" }}
+          >
+            ⚠️ Betting closing!
+          </div>
+        ) : null}
+      </div>
+
+      {/* Last Result */}
+      <AnimatePresence>
+        {lastResult && (
+          <motion.div
+            data-ocid="result.panel"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            style={{
+              margin: "0 10px 4px",
+              padding: "12px 16px",
+              borderRadius: "12px",
+              background: lastResult.won ? "#1a5c1a" : "#5c1a1a",
+              border: `1px solid ${lastResult.won ? "#4ade80" : "#f87171"}`,
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+            }}
+          >
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                background: colorHex(lastResult.color),
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: "black",
+                fontSize: "18px",
+                color: "white",
+                flexShrink: 0,
+              }}
+            >
+              {lastResult.number}
+            </div>
+            <div>
+              <div
                 style={{
-                  background: lastResult.won
-                    ? "oklch(0.64 0.18 155 / 0.15)"
-                    : "oklch(0.54 0.20 22 / 0.15)",
-                  border: `1px solid ${
-                    lastResult.won
-                      ? "oklch(0.64 0.18 155 / 0.3)"
-                      : "oklch(0.54 0.20 22 / 0.3)"
-                  }`,
+                  fontWeight: "bold",
+                  color: lastResult.won ? "#4ade80" : "#f87171",
+                }}
+              >
+                {lastResult.won
+                  ? `🎉 You Won ₹${lastResult.amount}!`
+                  : `😔 You Lost ₹${lastResult.amount}`}
+              </div>
+              <div style={{ fontSize: "12px", opacity: 0.7 }}>
+                Number {lastResult.number} · {lastResult.color}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Result History Strip */}
+      <div
+        data-ocid="results.history.panel"
+        style={{
+          overflowX: "auto",
+          whiteSpace: "nowrap",
+          margin: "10px",
+          padding: "10px",
+          background: "#5c1414",
+          borderRadius: "10px",
+        }}
+      >
+        {history.length === 0 ? (
+          <span style={{ opacity: 0.5, fontSize: "13px" }}>No results yet</span>
+        ) : (
+          history.map((r, i) => {
+            const num = Number(r.number);
+            const ballBg =
+              r.color === "Green"
+                ? "green"
+                : r.color === "Red"
+                  ? "red"
+                  : "purple";
+            return (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: stable ordered history
+                key={i}
+                data-ocid={`results.item.${i + 1}`}
+                style={{
+                  display: "inline-block",
+                  width: "30px",
+                  height: "30px",
+                  marginRight: "5px",
+                  borderRadius: "50%",
+                  textAlign: "center",
+                  lineHeight: "30px",
+                  fontSize: "14px",
+                  background: ballBg,
+                  color: "white",
+                  fontWeight: "bold",
+                }}
+              >
+                {num}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Color Buttons */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-around",
+          margin: "10px",
+          gap: "8px",
+        }}
+      >
+        {(["Green", "Violet", "Red"] as const).map((color) => {
+          const isSelected = selectedColor === color;
+          const bg =
+            color === "Green"
+              ? "#1e8449"
+              : color === "Violet"
+                ? "#6c3483"
+                : "#c0392b";
+          return (
+            <button
+              type="button"
+              key={color}
+              data-ocid={`color.${color.toLowerCase()}.button`}
+              onClick={() => handleSelectColor(color)}
+              disabled={betPlaced}
+              style={{
+                flex: 1,
+                padding: "15px",
+                borderRadius: "12px",
+                border: isSelected
+                  ? "3px solid white"
+                  : "3px solid transparent",
+                textAlign: "center",
+                fontWeight: "bold",
+                cursor: betPlaced ? "not-allowed" : "pointer",
+                background: bg,
+                color: "white",
+                opacity: betPlaced ? 0.6 : 1,
+              }}
+            >
+              {color}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Number Grid */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(5,1fr)",
+          gap: "10px",
+          padding: "10px",
+        }}
+      >
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+          const col = numberToColor(n);
+          const isSelected = selectedNumber === n;
+          const tileColor = colorHex(col);
+          return (
+            <button
+              type="button"
+              key={n}
+              data-ocid={`number.${n}.button`}
+              onClick={() => handleSelectNumber(n)}
+              disabled={betPlaced}
+              style={{
+                background: isSelected ? tileColor : "#fff",
+                color: isSelected ? "white" : "black",
+                padding: "15px",
+                borderRadius: "50%",
+                textAlign: "center",
+                fontWeight: "bold",
+                border: isSelected
+                  ? `2px solid ${tileColor}`
+                  : "2px solid #ddd",
+                boxShadow: "0 2px 5px rgba(0,0,0,0.5)",
+                cursor: betPlaced ? "not-allowed" : "pointer",
+                opacity: betPlaced ? 0.6 : 1,
+                aspectRatio: "1",
+              }}
+            >
+              {n}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bet Amounts */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-around",
+          margin: "10px",
+          gap: "8px",
+        }}
+      >
+        {[
+          { label: "x1", value: 10n },
+          { label: "x5", value: 50n },
+          { label: "x10", value: 100n },
+          { label: "x20", value: 200n },
+          { label: "x50", value: 500n },
+        ].map((m) => (
+          <button
+            type="button"
+            key={m.label}
+            data-ocid={`bet.amount.${m.label}.button`}
+            onClick={() => !betPlaced && setBetAmount(m.value)}
+            disabled={betPlaced}
+            style={{
+              flex: 1,
+              padding: "10px",
+              border: "none",
+              borderRadius: "20px",
+              background: betAmount === m.value ? "#f4b400" : "#5c1414",
+              color: betAmount === m.value ? "black" : "white",
+              fontWeight: "bold",
+              cursor: betPlaced ? "not-allowed" : "pointer",
+            }}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Selection summary + Place Bet */}
+      {(selectedColor !== null || selectedNumber !== null) && !betPlaced && (
+        <div
+          style={{
+            margin: "0 10px",
+            padding: "10px 16px",
+            borderRadius: "10px",
+            background: "#7a1f1f",
+            textAlign: "center",
+            fontSize: "14px",
+            color: "#f4b400",
+          }}
+        >
+          Betting ₹{betAmount.toString()} on{" "}
+          <strong>{selectedColor ?? `Number ${selectedNumber}`}</strong>
+        </div>
+      )}
+
+      <div style={{ margin: "10px" }}>
+        <button
+          type="button"
+          data-ocid="bet.submit_button"
+          onClick={handlePlaceBet}
+          disabled={!canBet || isLoading}
+          style={{
+            width: "100%",
+            padding: "15px",
+            border: "none",
+            borderRadius: "12px",
+            background: canBet ? "#f4b400" : "#5c1414",
+            color: canBet ? "black" : "rgba(255,255,255,0.4)",
+            fontWeight: "bold",
+            fontSize: "16px",
+            cursor: canBet && !isLoading ? "pointer" : "not-allowed",
+          }}
+        >
+          {isLoading ? "Placing..." : betPlaced ? "✓ BET PLACED" : "PLACE BET"}
+        </button>
+        {betPlaced && (
+          <button
+            type="button"
+            data-ocid="bet.cancel_button"
+            onClick={handleCancelBet}
+            disabled={isLoading || timeLeft <= 5}
+            style={{
+              width: "100%",
+              marginTop: "8px",
+              padding: "10px",
+              border: "1px solid #ff5c5c",
+              borderRadius: "12px",
+              background: "transparent",
+              color: "#ff5c5c",
+              fontWeight: "bold",
+              cursor: isLoading || timeLeft <= 5 ? "not-allowed" : "pointer",
+              opacity: isLoading || timeLeft <= 5 ? 0.5 : 1,
+            }}
+          >
+            Cancel Bet
+          </button>
+        )}
+      </div>
+
+      {/* Recent Results */}
+      <div
+        style={{
+          margin: "10px",
+          padding: "15px",
+          background: "#7a1f1f",
+          borderRadius: "12px",
+        }}
+      >
+        <div
+          style={{
+            fontSize: "12px",
+            fontWeight: "bold",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            color: "#f4b400",
+            marginBottom: "10px",
+          }}
+        >
+          Recent Results
+        </div>
+        {history.length === 0 ? (
+          <div
+            data-ocid="results.empty_state"
+            style={{
+              textAlign: "center",
+              padding: "16px",
+              opacity: 0.5,
+              fontSize: "14px",
+            }}
+          >
+            No results yet
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {history.map((r, i) => {
+              const num = Number(r.number);
+              const bg = colorHex(r.color);
+              return (
+                <div
+                  // biome-ignore lint/suspicious/noArrayIndexKey: stable ordered history
+                  key={i}
+                  data-ocid={`results.item.${i + 1}`}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: bg,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "white",
+                    fontWeight: "bold",
+                    fontSize: "16px",
+                  }}
+                  title={`${num} (${r.color})`}
+                >
+                  {num}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Transaction History */}
+      <div
+        style={{
+          margin: "10px",
+          padding: "15px",
+          background: "#7a1f1f",
+          borderRadius: "12px",
+        }}
+        data-ocid="tx_history.section"
+      >
+        <div
+          style={{
+            fontSize: "12px",
+            fontWeight: "bold",
+            textTransform: "uppercase",
+            letterSpacing: "0.1em",
+            color: "#f4b400",
+            marginBottom: "10px",
+            textAlign: "center",
+          }}
+        >
+          Transaction History
+        </div>
+        {txHistory.length === 0 ? (
+          <div
+            data-ocid="tx_history.empty_state"
+            style={{
+              textAlign: "center",
+              padding: "16px",
+              opacity: 0.5,
+              fontSize: "14px",
+            }}
+          >
+            No transactions yet
+          </div>
+        ) : (
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "8px" }}
+            data-ocid="tx_history.list"
+          >
+            {txHistory.map((tx, i) => (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: stable ordered history
+                key={i}
+                data-ocid={`tx_history.item.${i + 1}`}
+                style={{
+                  background: "#8b2a2a",
+                  borderRadius: "10px",
+                  padding: "12px 15px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
                 }}
               >
                 <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-black flex-shrink-0"
-                  style={{ background: colorHex(lastResult.color) }}
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
                 >
-                  {lastResult.number}
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: "bold",
+                      padding: "2px 8px",
+                      borderRadius: "20px",
+                      background: tx.type === "Deposit" ? "#1a5c1a" : "#5c1a1a",
+                      color: tx.type === "Deposit" ? "#4ade80" : "#f87171",
+                      border: `1px solid ${tx.type === "Deposit" ? "#4ade80" : "#f87171"}`,
+                    }}
+                  >
+                    {tx.type}
+                  </span>
+                  <span
+                    style={{
+                      fontWeight: "bold",
+                      color: tx.type === "Deposit" ? "#4ade80" : "#f87171",
+                    }}
+                  >
+                    ₹{tx.amount}
+                  </span>
                 </div>
-                <div className="flex-1">
-                  <div
-                    className="font-bold"
-                    style={{
-                      color: lastResult.won
-                        ? "oklch(0.64 0.18 155)"
-                        : "oklch(0.54 0.20 22)",
-                    }}
-                  >
-                    {lastResult.won
-                      ? `🎉 You Won ₹${lastResult.amount}!`
-                      : `😔 You Lost ₹${lastResult.amount}`}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Number {lastResult.number} · {lastResult.color}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Color bets */}
-          <div className="px-4 pt-4">
-            <div
-              className="text-xs font-semibold uppercase tracking-widest mb-2"
-              style={{ color: "oklch(0.73 0.14 75 / 0.7)" }}
-            >
-              Choose Color
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {(["Green", "Violet", "Red"] as const).map((color) => {
-                const isSelected = selectedColor === color;
-                const btnBg =
-                  color === "Green"
-                    ? "oklch(0.64 0.18 155)"
-                    : color === "Violet"
-                      ? "oklch(0.52 0.22 290)"
-                      : "oklch(0.54 0.20 22)";
-                const glowClass =
-                  color === "Green"
-                    ? "btn-green-glow"
-                    : color === "Violet"
-                      ? "btn-violet-glow"
-                      : "btn-red-glow";
-                return (
-                  <motion.button
-                    type="button"
-                    key={color}
-                    data-ocid={`color.${color.toLowerCase()}.button`}
-                    onClick={() => handleSelectColor(color)}
-                    disabled={betPlaced}
-                    whileHover={{ scale: betPlaced ? 1 : 1.02 }}
-                    whileTap={{ scale: betPlaced ? 1 : 0.97 }}
-                    className={`relative py-4 px-2 rounded-xl font-bold text-white text-sm transition-all ${glowClass} disabled:opacity-50 disabled:cursor-not-allowed`}
-                    style={{
-                      background: isSelected
-                        ? btnBg
-                        : `${btnBg.replace(")", " / 0.25)")}`,
-                      border: isSelected
-                        ? `2px solid ${btnBg}`
-                        : `2px solid ${btnBg.replace(")", " / 0.3)")}`,
-                      boxShadow: isSelected
-                        ? `0 0 20px ${btnBg.replace(")", " / 0.5)")}`
-                        : undefined,
-                    }}
-                  >
-                    <div className="text-center">
-                      <div className="text-base">
-                        {color === "Green"
-                          ? "🟢"
-                          : color === "Violet"
-                            ? "🟣"
-                            : "🔴"}
-                      </div>
-                      <div className="mt-0.5">{color}</div>
-                      <div className="text-xs opacity-80 font-normal">
-                        2× win
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-white animate-pulse" />
-                    )}
-                  </motion.button>
-                );
-              })}
-            </div>
+                <span style={{ fontSize: "12px", opacity: 0.6 }}>
+                  {tx.time}
+                </span>
+              </div>
+            ))}
           </div>
-
-          {/* Number grid */}
-          <div className="px-4 pt-4">
-            <div
-              className="text-xs font-semibold uppercase tracking-widest mb-2"
-              style={{ color: "oklch(0.73 0.14 75 / 0.7)" }}
-            >
-              Choose Number
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
-                const col = numberToColor(n);
-                const isSelected = selectedNumber === n;
-                const tileColor = colorHex(col);
-                return (
-                  <motion.button
-                    type="button"
-                    key={n}
-                    data-ocid={`number.${n}.button`}
-                    onClick={() => handleSelectNumber(n)}
-                    disabled={betPlaced}
-                    whileHover={{ scale: betPlaced ? 1 : 1.08 }}
-                    whileTap={{ scale: betPlaced ? 1 : 0.93 }}
-                    className="aspect-square rounded-full font-black text-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{
-                      background: isSelected ? tileColor : "white",
-                      color: isSelected ? "white" : "black",
-                      border: isSelected
-                        ? `2px solid ${tileColor}`
-                        : "2px solid #ddd",
-                      boxShadow: isSelected
-                        ? `0 0 15px ${tileColor}80`
-                        : "0 2px 6px rgba(0,0,0,0.25)",
-                    }}
-                  >
-                    {n}
-                  </motion.button>
-                );
-              })}
-            </div>
-            <div className="flex gap-3 mt-2 text-xs justify-center">
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-game-green inline-block" />{" "}
-                1,3,7,9
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-game-violet inline-block" />{" "}
-                0,5
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-game-red inline-block" />{" "}
-                2,4,6,8
-              </span>
-            </div>
-          </div>
-
-          {/* Bet controls */}
-          <div className="px-4 pt-4 pb-5">
-            <div
-              className="text-xs font-semibold uppercase tracking-widest mb-2"
-              style={{ color: "oklch(0.73 0.14 75 / 0.7)" }}
-            >
-              Bet Amount
-            </div>
-            <div className="flex gap-2 flex-wrap mb-4">
-              {BET_AMOUNTS.map((amt) => (
-                <button
-                  type="button"
-                  key={amt.toString()}
-                  data-ocid={`bet.amount.${amt}.button`}
-                  onClick={() => !betPlaced && setBetAmount(amt)}
-                  disabled={betPlaced}
-                  className="px-4 py-2 rounded-full text-sm font-bold transition-all disabled:cursor-not-allowed"
-                  style={{
-                    background:
-                      betAmount === amt
-                        ? "oklch(0.73 0.14 75)"
-                        : "oklch(0.28 0.01 220)",
-                    color:
-                      betAmount === amt
-                        ? "oklch(0.14 0.05 18)"
-                        : "oklch(0.80 0.01 60)",
-                    border:
-                      betAmount === amt
-                        ? "2px solid oklch(0.73 0.14 75)"
-                        : "2px solid oklch(0.35 0.02 220)",
-                  }}
-                >
-                  ₹{amt.toString()}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <motion.button
-                type="button"
-                data-ocid="bet.submit_button"
-                onClick={handlePlaceBet}
-                disabled={!canBet || isLoading}
-                whileHover={{ scale: canBet && !isLoading ? 1.02 : 1 }}
-                whileTap={{ scale: canBet && !isLoading ? 0.98 : 1 }}
-                className="flex-1 py-3 rounded-xl font-black text-lg tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{
-                  background: canBet
-                    ? "linear-gradient(135deg, oklch(0.73 0.14 75), oklch(0.65 0.16 55))"
-                    : "oklch(0.30 0.01 220)",
-                  color: canBet
-                    ? "oklch(0.14 0.05 18)"
-                    : "oklch(0.50 0.01 220)",
-                  boxShadow: canBet
-                    ? "0 4px 20px oklch(0.73 0.14 75 / 0.3)"
-                    : undefined,
-                }}
-              >
-                {isLoading
-                  ? "Placing..."
-                  : betPlaced
-                    ? "✓ BET PLACED"
-                    : "PLACE BET"}
-              </motion.button>
-
-              {betPlaced && (
-                <motion.button
-                  type="button"
-                  data-ocid="bet.cancel_button"
-                  onClick={handleCancelBet}
-                  disabled={isLoading || timeLeft <= 5}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="px-4 py-3 rounded-xl font-semibold text-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  style={{
-                    background: "oklch(0.54 0.20 22 / 0.2)",
-                    border: "1px solid oklch(0.54 0.20 22 / 0.4)",
-                    color: "oklch(0.54 0.20 22)",
-                  }}
-                >
-                  Cancel
-                </motion.button>
-              )}
-            </div>
-
-            {/* Selection summary */}
-            <AnimatePresence>
-              {(selectedColor || selectedNumber !== null) && !betPlaced && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="mt-3 px-3 py-2 rounded-lg text-sm text-center"
-                  style={{
-                    background: "oklch(0.20 0.01 220)",
-                    color: "oklch(0.73 0.14 75)",
-                  }}
-                >
-                  Betting ₹{betAmount.toString()} on{" "}
-                  <strong>{selectedColor ?? `Number ${selectedNumber}`}</strong>
-                  {selectedNumber !== null && (
-                    <span className="ml-1 opacity-70">(wins 9×)</span>
-                  )}
-                  {selectedColor !== null && (
-                    <span className="ml-1 opacity-70">(wins 2×)</span>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Recent results */}
-        <div
-          className="rounded-2xl card-glow p-4"
-          style={{ background: "oklch(0.24 0.01 220)" }}
-        >
-          <div
-            className="text-xs font-semibold uppercase tracking-widest mb-3"
-            style={{ color: "oklch(0.73 0.14 75 / 0.7)" }}
-          >
-            Recent Results
-          </div>
-          {history.length === 0 ? (
-            <div
-              data-ocid="results.empty_state"
-              className="text-center py-6 text-muted-foreground text-sm"
-            >
-              No results yet — first round in progress!
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {history.map((r, i) => {
-                const num = Number(r.number);
-                const bg = colorHex(r.color);
-                return (
-                  <motion.div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: stable ordered history
-                    key={i}
-                    data-ocid={`results.item.${i + 1}`}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: i * 0.03 }}
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-base flex-shrink-0"
-                    style={{ background: bg, boxShadow: `0 0 10px ${bg}60` }}
-                    title={`Round result: ${num} (${r.color})`}
-                  >
-                    {num}
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </main>
+        )}
+      </div>
 
       {/* Footer */}
       <footer
-        className="py-4 text-center text-xs"
-        style={{ color: "oklch(0.50 0.02 220)" }}
+        style={{
+          padding: "16px",
+          textAlign: "center",
+          fontSize: "12px",
+          color: "rgba(255,255,255,0.4)",
+          marginBottom: "8px",
+        }}
       >
         © {new Date().getFullYear()} Built with ❤️ using{" "}
         <a
           href={`https://caffeine.ai?utm_source=caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline hover:opacity-80 transition-opacity"
-          style={{ color: "oklch(0.60 0.05 220)" }}
+          style={{
+            color: "rgba(255,255,255,0.5)",
+            textDecoration: "underline",
+          }}
         >
           caffeine.ai
         </a>
       </footer>
+
+      {/* Bottom Nav */}
+      <BottomNav activeTab={activeNavTab} onNavigate={handleNavNavigate} />
     </div>
   );
 }
@@ -1508,6 +2182,9 @@ function Game() {
 function AppInner() {
   const { identity, isInitializing } = useInternetIdentity();
   const [view, setView] = useState<"login" | "register">("login");
+  const [demoLoggedIn, setDemoLoggedIn] = useState(
+    () => !!localStorage.getItem("rg_session"),
+  );
 
   if (isInitializing) {
     return (
@@ -1532,7 +2209,7 @@ function AppInner() {
     );
   }
 
-  if (identity) return <Game />;
+  if (identity || demoLoggedIn) return <Game />;
 
   return (
     <AnimatePresence mode="wait">
@@ -1544,7 +2221,10 @@ function AppInner() {
           exit={{ opacity: 0, x: 20 }}
           transition={{ duration: 0.25 }}
         >
-          <LoginScreen onRegister={() => setView("register")} />
+          <LoginScreen
+            onRegister={() => setView("register")}
+            onDemoLogin={setDemoLoggedIn}
+          />
         </motion.div>
       ) : (
         <motion.div
