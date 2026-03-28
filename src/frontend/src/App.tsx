@@ -1200,9 +1200,11 @@ function BottomNav({
             className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-all"
             style={{
               color: isActive ? "#f4b400" : "rgba(255,255,255,0.75)",
+              fontSize: "14px",
+              textAlign: "center",
             }}
           >
-            <span style={{ fontSize: 20 }}>{tab.emoji}</span>
+            {tab.label}
           </button>
         );
       })}
@@ -1218,7 +1220,7 @@ function Game() {
   const [timeLeft, setTimeLeft] = useState(ROUND_DURATION);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
-  const [betAmount, setBetAmount] = useState<bigint>(10n);
+  const [betAmount] = useState<bigint>(10n);
   const [betPlaced, setBetPlaced] = useState(false);
   const [activeTab, setActiveTab] = useState("1Min");
   const [isLoading, setIsLoading] = useState(false);
@@ -1495,12 +1497,11 @@ function Game() {
     <div
       className="min-h-screen flex flex-col pb-20"
       style={{
-        background: "linear-gradient(#6b0f0f, #3b0000)",
+        background: "#6b0f0f",
         color: "white",
       }}
     >
       <Toaster position="top-center" theme="dark" />
-
       {/* Withdraw Modal */}
       <WithdrawModal
         open={withdrawOpen}
@@ -1519,30 +1520,27 @@ function Game() {
           setBalance(newBal);
         }}
       />
-
       {/* Header */}
       <div
         style={{
-          padding: "15px",
+          padding: "12px",
           textAlign: "center",
-          fontSize: "22px",
+          fontSize: "20px",
           fontWeight: "bold",
         }}
       >
-        👑 RAJA GAME
+        RAJA GAME
       </div>
-
       {/* Wallet Card */}
       <div
         style={{
           margin: "10px",
           padding: "15px",
           borderRadius: "15px",
-          background: "linear-gradient(145deg,#7a1f1f,#5c1414)",
-          boxShadow: "0 4px 10px rgba(0,0,0,0.5)",
+          background: "#7a1f1f",
         }}
       >
-        <h2 style={{ margin: 0, fontSize: "24px" }}>
+        <h2 style={{ margin: 0, fontSize: "22px" }}>
           ₹ <span data-ocid="wallet.balance">{balance.toString()}</span>
         </h2>
         <p style={{ margin: "4px 0 10px", opacity: 0.8, fontSize: "14px" }}>
@@ -1557,7 +1555,7 @@ function Game() {
               flex: 1,
               padding: "12px",
               border: "none",
-              borderRadius: "25px",
+              borderRadius: "20px",
               fontWeight: "bold",
               background: "#ff5c5c",
               color: "white",
@@ -1574,7 +1572,7 @@ function Game() {
               flex: 1,
               padding: "12px",
               border: "none",
-              borderRadius: "25px",
+              borderRadius: "20px",
               fontWeight: "bold",
               background: "#2ecc71",
               color: "white",
@@ -1585,33 +1583,6 @@ function Game() {
           </button>
         </div>
       </div>
-
-      {/* Notice */}
-      <div
-        style={{
-          margin: "10px",
-          padding: "10px",
-          borderRadius: "20px",
-          background: "#7a1f1f",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <span>Welcome to Raja Game</span>
-        <span
-          style={{
-            background: "pink",
-            padding: "5px 10px",
-            borderRadius: "20px",
-            color: "#333",
-            fontSize: "13px",
-          }}
-        >
-          Detail
-        </span>
-      </div>
-
       {/* Tabs */}
       <div
         style={{
@@ -1642,12 +1613,11 @@ function Game() {
           </button>
         ))}
       </div>
-
       {/* Game Box (Timer) */}
       <div
         data-ocid="timer.panel"
         style={{
-          background: "linear-gradient(#f4b400,#ffcc00)",
+          background: "#f4b400",
           margin: "10px",
           padding: "15px",
           borderRadius: "15px",
@@ -1692,19 +1662,7 @@ function Game() {
               ))}
           </div>
         </div>
-        {betPlaced ? (
-          <div style={{ fontSize: "12px", opacity: 0.7 }}>
-            ⏳ Bet locked — waiting for result...
-          </div>
-        ) : timeLeft <= 3 ? (
-          <div
-            style={{ fontSize: "12px", color: "#c0392b", fontWeight: "bold" }}
-          >
-            ⚠️ Betting closing!
-          </div>
-        ) : null}
       </div>
-
       {/* Last Result */}
       <AnimatePresence>
         {lastResult && (
@@ -1759,57 +1717,6 @@ function Game() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Result History Strip */}
-      <div
-        data-ocid="results.history.panel"
-        style={{
-          overflowX: "auto",
-          whiteSpace: "nowrap",
-          margin: "10px",
-          padding: "10px",
-          background: "#5c1414",
-          borderRadius: "10px",
-        }}
-      >
-        {history.length === 0 ? (
-          <span style={{ opacity: 0.5, fontSize: "13px" }}>No results yet</span>
-        ) : (
-          history.map((r, i) => {
-            const num = Number(r.number);
-            const ballBg =
-              r.color === "Green"
-                ? "green"
-                : r.color === "Red"
-                  ? "red"
-                  : "purple";
-            return (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: stable ordered history
-                key={i}
-                data-ocid={`results.item.${i + 1}`}
-                style={{
-                  display: "inline-block",
-                  width: "30px",
-                  height: "30px",
-                  marginRight: "5px",
-                  borderRadius: "50%",
-                  textAlign: "center",
-                  lineHeight: "30px",
-                  fontSize: "14px",
-                  background: ballBg,
-                  color: "white",
-                  fontWeight: "bold",
-                }}
-              >
-                {num}
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* Color Buttons */}
       <div
         style={{
           display: "flex",
@@ -1853,8 +1760,6 @@ function Game() {
           );
         })}
       </div>
-
-      {/* Number Grid */}
       <div
         style={{
           display: "grid",
@@ -1895,63 +1800,22 @@ function Game() {
           );
         })}
       </div>
-
-      {/* Bet Amounts */}
+      (selectedColor !== null || selectedNumber !== null) && !betPlaced && (
       <div
         style={{
-          display: "flex",
-          justifyContent: "space-around",
-          margin: "10px",
-          gap: "8px",
+          margin: "0 10px",
+          padding: "10px 16px",
+          borderRadius: "10px",
+          background: "#7a1f1f",
+          textAlign: "center",
+          fontSize: "14px",
+          color: "#f4b400",
         }}
       >
-        {[
-          { label: "x1", value: 10n },
-          { label: "x5", value: 50n },
-          { label: "x10", value: 100n },
-          { label: "x20", value: 200n },
-          { label: "x50", value: 500n },
-        ].map((m) => (
-          <button
-            type="button"
-            key={m.label}
-            data-ocid={`bet.amount.${m.label}.button`}
-            onClick={() => !betPlaced && setBetAmount(m.value)}
-            disabled={betPlaced}
-            style={{
-              flex: 1,
-              padding: "10px",
-              border: "none",
-              borderRadius: "20px",
-              background: betAmount === m.value ? "#f4b400" : "#5c1414",
-              color: betAmount === m.value ? "black" : "white",
-              fontWeight: "bold",
-              cursor: betPlaced ? "not-allowed" : "pointer",
-            }}
-          >
-            {m.label}
-          </button>
-        ))}
+        Betting ₹{betAmount.toString()} on{" "}
+        <strong>{selectedColor ?? `Number ${selectedNumber}`}</strong>
       </div>
-
-      {/* Selection summary + Place Bet */}
-      {(selectedColor !== null || selectedNumber !== null) && !betPlaced && (
-        <div
-          style={{
-            margin: "0 10px",
-            padding: "10px 16px",
-            borderRadius: "10px",
-            background: "#7a1f1f",
-            textAlign: "center",
-            fontSize: "14px",
-            color: "#f4b400",
-          }}
-        >
-          Betting ₹{betAmount.toString()} on{" "}
-          <strong>{selectedColor ?? `Number ${selectedNumber}`}</strong>
-        </div>
-      )}
-
+      )
       <div style={{ margin: "10px" }}>
         <button
           type="button"
@@ -1995,8 +1859,6 @@ function Game() {
           </button>
         )}
       </div>
-
-      {/* Recent Results */}
       <div
         style={{
           margin: "10px",
@@ -2060,8 +1922,6 @@ function Game() {
           </div>
         )}
       </div>
-
-      {/* Transaction History */}
       <div
         style={{
           margin: "10px",
@@ -2148,8 +2008,6 @@ function Game() {
           </div>
         )}
       </div>
-
-      {/* Footer */}
       <footer
         style={{
           padding: "16px",
@@ -2172,8 +2030,6 @@ function Game() {
           caffeine.ai
         </a>
       </footer>
-
-      {/* Bottom Nav */}
       <BottomNav activeTab={activeNavTab} onNavigate={handleNavNavigate} />
     </div>
   );
